@@ -76,8 +76,10 @@ const OPENROUTER_FALLBACK_MODELS = ['openai/gpt-4o-mini', 'openai/gpt-4o'];
 
 // Groq — OpenAI-compatible cloud inference; keys start with `gsk_`.
 const GROQ_API_KEY = (process.env.EXPO_PUBLIC_GROQ_API_KEY || '').trim();
-const GROQ_MODEL = (process.env.EXPO_PUBLIC_GROQ_MODEL || 'llama-3.3-70b-versatile').trim();
+const GROQ_MODEL = (process.env.EXPO_PUBLIC_GROQ_MODEL || 'openai/gpt-oss-120b').trim();
 const GROQ_BASE_URL = 'https://api.groq.com/openai/v1';
+/** Available fallback when the configured model is retired or not enabled for the key. */
+const GROQ_FALLBACK_MODELS = ['openai/gpt-oss-20b'];
 
 // Gemini
 const GEMINI_MODEL = (process.env.EXPO_PUBLIC_GEMINI_MODEL || 'gemini-3.8-flash').trim();
@@ -734,7 +736,13 @@ async function callOpenRouter(parts: GeminiPart[]): Promise<AiResponse | null> {
 
 async function callGroq(parts: GeminiPart[]): Promise<AiResponse | null> {
   return callOpenAICompatible(
-    { label: 'Groq', baseUrl: GROQ_BASE_URL, apiKey: GROQ_API_KEY, models: [GROQ_MODEL] },
+    {
+      label: 'Groq',
+      baseUrl: GROQ_BASE_URL,
+      apiKey: GROQ_API_KEY,
+      models: [GROQ_MODEL, ...GROQ_FALLBACK_MODELS],
+      maxTokens: 4000,
+    },
     parts,
   );
 }

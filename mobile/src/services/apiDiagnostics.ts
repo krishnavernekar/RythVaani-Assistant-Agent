@@ -28,7 +28,7 @@ const OPENROUTER_KEY = (process.env.EXPO_PUBLIC_OPENROUTER_API_KEY || '').trim()
 const OPENROUTER_MODEL = (process.env.EXPO_PUBLIC_OPENROUTER_MODEL || 'openrouter/auto').trim();
 
 const GROQ_KEY = (process.env.EXPO_PUBLIC_GROQ_API_KEY || '').trim();
-const GROQ_MODEL = (process.env.EXPO_PUBLIC_GROQ_MODEL || 'llama-3.3-70b-versatile').trim();
+const GROQ_MODEL = (process.env.EXPO_PUBLIC_GROQ_MODEL || 'openai/gpt-oss-120b').trim();
 
 const GEMINI_KEY = (process.env.EXPO_PUBLIC_GEMINI_API_KEY || '').trim();
 const GEMINI_MODEL = (process.env.EXPO_PUBLIC_GEMINI_MODEL || 'gemini-3.8-flash').trim();

@@ -72,11 +72,13 @@ Create a key at https://console.groq.com/keys, then switch the app to Groq in
 ```
 EXPO_PUBLIC_AI_PROVIDER=groq
 EXPO_PUBLIC_GROQ_API_KEY=gsk_...
-EXPO_PUBLIC_GROQ_MODEL=llama-3.3-70b-versatile
+EXPO_PUBLIC_GROQ_MODEL=openai/gpt-oss-120b
 ```
 
-The model variable is optional; leave it out to use the default above. Other
-provider keys stay in `.env` untouched, so switching back only requires changing
+The model variable is optional; leave it out to use the default above. If the
+selected model is retired or not enabled for the key, the app retries
+`openai/gpt-oss-20b` before falling back to the offline KB. Other provider keys
+stay in `.env` untouched, so switching back only requires changing
 `EXPO_PUBLIC_AI_PROVIDER`. Restart with `npx expo start -c` after editing `.env`.
 
 ## FreeLLMAPI (self-hosted router)
