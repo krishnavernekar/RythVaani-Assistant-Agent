@@ -42,29 +42,33 @@ export default function ApiStatusScreen() {
   const aiLabel =
     provider === 'gemini'
       ? 'Google Gemini AI'
-      : provider === 'freellm'
-        ? 'FreeLLMAPI (self-hosted)'
-        : provider === 'openai'
-          ? 'OpenAI'
-          : provider === 'claude'
-            ? 'Anthropic Claude'
-            : provider === 'deepseek'
-              ? 'DeepSeek'
-              : provider === 'custom'
-                ? 'Custom AI'
-                : provider === 'offline'
-                  ? 'Offline ANGRAU KB'
-                  : 'OpenRouter AI';
+      : provider === 'groq'
+        ? 'Groq Cloud'
+        : provider === 'freellm'
+          ? 'FreeLLMAPI (self-hosted)'
+          : provider === 'openai'
+            ? 'OpenAI'
+            : provider === 'claude'
+              ? 'Anthropic Claude'
+              : provider === 'deepseek'
+                ? 'DeepSeek'
+                : provider === 'custom'
+                  ? 'Custom AI'
+                  : provider === 'offline'
+                    ? 'Offline ANGRAU KB'
+                    : 'OpenRouter AI';
 
   const openAiSetup = () =>
     Linking.openURL(
       provider === 'gemini'
         ? 'https://aistudio.google.com/apikey'
-        : provider === 'freellm'
-          ? 'https://github.com/tashfeenahmed/freellmapi'
-          : provider === 'openai'
-            ? 'https://platform.openai.com/api-keys'
-            : 'https://openrouter.ai/keys',
+        : provider === 'groq'
+          ? 'https://console.groq.com/keys'
+          : provider === 'freellm'
+            ? 'https://github.com/tashfeenahmed/freellmapi'
+            : provider === 'openai'
+              ? 'https://platform.openai.com/api-keys'
+              : 'https://openrouter.ai/keys',
     );
   const openSarvamSetup = () => Linking.openURL('https://indus.sarvam.ai/key-management');
   const openMsg91Setup = () => Linking.openURL('https://control.msg91.com/app/');

@@ -27,6 +27,9 @@ const MSG91_TEMPLATE = (
 const OPENROUTER_KEY = (process.env.EXPO_PUBLIC_OPENROUTER_API_KEY || '').trim();
 const OPENROUTER_MODEL = (process.env.EXPO_PUBLIC_OPENROUTER_MODEL || 'openrouter/auto').trim();
 
+const GROQ_KEY = (process.env.EXPO_PUBLIC_GROQ_API_KEY || '').trim();
+const GROQ_MODEL = (process.env.EXPO_PUBLIC_GROQ_MODEL || 'llama-3.3-70b-versatile').trim();
+
 const GEMINI_KEY = (process.env.EXPO_PUBLIC_GEMINI_API_KEY || '').trim();
 const GEMINI_MODEL = (process.env.EXPO_PUBLIC_GEMINI_MODEL || 'gemini-3.8-flash').trim();
 
@@ -94,6 +97,24 @@ export async function testAiConnection(): Promise<{ connected: boolean; error?: 
           }),
         },
       );
+      if (res.ok) return { connected: true };
+      return { connected: false, error: describeHttpError(res.status, await readError(res)) };
+    }
+
+    if (PROVIDER === 'groq') {
+      if (!GROQ_KEY) return { connected: false, error: 'No Groq API key configured' };
+      const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${GROQ_KEY}`,
+        },
+        body: JSON.stringify({
+          model: GROQ_MODEL,
+          messages: [{ role: 'user', content: 'Reply with the single word OK.' }],
+          max_tokens: 8,
+        }),
+      });
       if (res.ok) return { connected: true };
       return { connected: false, error: describeHttpError(res.status, await readError(res)) };
     }
@@ -314,6 +335,7 @@ async function testMsg91Connection(): Promise<ApiStatus['msg91']> {
 function aiModelLabel(): string {
   if (PROVIDER === 'gemini') return GEMINI_MODEL;
   if (PROVIDER === 'openrouter') return OPENROUTER_MODEL;
+  if (PROVIDER === 'groq') return GROQ_MODEL;
   return (
     (PROVIDER === 'freellm'
       ? process.env.EXPO_PUBLIC_FREELLM_MODEL
@@ -324,7 +346,13 @@ function aiModelLabel(): string {
 /** Run all connectivity tests */
 export async function diagnoseApiConnections(): Promise<ApiStatus> {
   const aiConfig = checkKeyConfig(
-    PROVIDER === 'openrouter' ? OPENROUTER_KEY : PROVIDER === 'gemini' ? GEMINI_KEY : 'configured',
+    PROVIDER === 'openrouter'
+      ? OPENROUTER_KEY
+      : PROVIDER === 'gemini'
+        ? GEMINI_KEY
+        : PROVIDER === 'groq'
+          ? GROQ_KEY
+          : 'configured',
   );
   const sarvamConfig = checkKeyConfig(SARVAM_KEY);
 
@@ -343,7 +371,9 @@ export async function diagnoseApiConnections(): Promise<ApiStatus> {
       ? /^[A-Za-z0-9_.-]{20,}$/.test(GEMINI_KEY)
       : PROVIDER === 'openrouter'
         ? /^sk-or-[A-Za-z0-9_-]{10,}$/.test(OPENROUTER_KEY)
-        : aiConfig.configured;
+        : PROVIDER === 'groq'
+          ? /^gsk_[A-Za-z0-9_-]{10,}$/.test(GROQ_KEY)
+          : aiConfig.configured;
 
   return {
     ai: {

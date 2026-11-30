@@ -47,6 +47,8 @@ const get = (k) => (process.env[k] || env[k] || '').trim();
 const PROVIDER = (get('EXPO_PUBLIC_AI_PROVIDER') || 'openrouter').toLowerCase();
 const OPENROUTER_KEY = get('EXPO_PUBLIC_OPENROUTER_API_KEY');
 const OPENROUTER_MODEL = get('EXPO_PUBLIC_OPENROUTER_MODEL') || 'openrouter/auto';
+const GROQ_KEY = get('EXPO_PUBLIC_GROQ_API_KEY');
+const GROQ_MODEL = get('EXPO_PUBLIC_GROQ_MODEL') || 'llama-3.3-70b-versatile';
 const GEMINI_KEY = get('EXPO_PUBLIC_GEMINI_API_KEY');
 const GEMINI_MODEL = get('EXPO_PUBLIC_GEMINI_MODEL') || 'gemini-3.8-flash';
 const FREELLM_BASE_URL = (get('EXPO_PUBLIC_FREELLM_BASE_URL') || '').replace(/\/+$/, '');
@@ -121,6 +123,53 @@ async function testOpenRouter() {
     add('OpenRouter', 'FAIL', `HTTP ${res.status}: ${body.slice(0, 180)}`);
   } catch (e) {
     add('OpenRouter', 'FAIL', `network error: ${e?.message || String(e)}`);
+  }
+}
+
+async function testGroq() {
+  if (!GROQ_KEY) {
+    add('Groq', 'SKIPPED', 'EXPO_PUBLIC_GROQ_API_KEY is not set');
+    return;
+  }
+  console.log(`\n📍 Groq key: ${mask(GROQ_KEY)}`);
+  console.log(`   Model: ${GROQ_MODEL}`);
+
+  try {
+    const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${GROQ_KEY}`,
+      },
+      body: JSON.stringify({
+        model: GROQ_MODEL,
+        messages: [{ role: 'user', content: 'Reply with the single word OK.' }],
+        max_tokens: 8,
+      }),
+    });
+
+    const body = await res.text();
+    if (res.ok) {
+      let used = GROQ_MODEL;
+      try {
+        used = JSON.parse(body)?.model || used;
+      } catch {}
+      return add('Groq', 'OK', `CONNECTED (answered with ${used})`);
+    }
+
+    if (res.status === 401 || res.status === 403) {
+      return add('Groq', 'FAIL', `auth failed (HTTP ${res.status}) — key is invalid or revoked`);
+    }
+    if (res.status === 404) {
+      return add(
+        'Groq',
+        'FAIL',
+        `model "${GROQ_MODEL}" is unavailable. Set EXPO_PUBLIC_GROQ_MODEL to a model listed at https://console.groq.com/docs/models`,
+      );
+    }
+    add('Groq', 'FAIL', `HTTP ${res.status}: ${body.slice(0, 180)}`);
+  } catch (e) {
+    add('Groq', 'FAIL', `network error: ${e?.message || String(e)}`);
   }
 }
 
@@ -342,6 +391,8 @@ async function testMsg91() {
 
 if (PROVIDER === 'openrouter') {
   await testOpenRouter();
+} else if (PROVIDER === 'groq') {
+  await testGroq();
 } else if (PROVIDER === 'gemini') {
   await testGemini();
 } else if (PROVIDER === 'freellm') {

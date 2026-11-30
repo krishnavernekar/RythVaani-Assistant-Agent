@@ -45,6 +45,7 @@ export interface AiResponse {
 /**
  * AI provider selection (set EXPO_PUBLIC_AI_PROVIDER in .env):
  *   - 'openrouter' : OpenRouter — one key, `openrouter/auto` picks a live model
+ *   - 'groq'       : Groq Cloud — fast OpenAI-compatible inference (`gsk_` key)
  *   - 'gemini'     : Google Gemini (AI Studio key starts with AIza)
  *   - 'openai'     : OpenAI GPT-4o-mini
  *   - 'claude'     : Anthropic Claude
@@ -55,6 +56,7 @@ export interface AiResponse {
  */
 export type AiProviderId =
   | 'openrouter'
+  | 'groq'
   | 'gemini'
   | 'openai'
   | 'claude'
@@ -71,6 +73,11 @@ const OPENROUTER_MODEL = (process.env.EXPO_PUBLIC_OPENROUTER_MODEL || 'openroute
 const OPENROUTER_BASE_URL = 'https://openrouter.ai/api/v1';
 /** Tried in order when the selected model has been retired (HTTP 404). */
 const OPENROUTER_FALLBACK_MODELS = ['openai/gpt-4o-mini', 'openai/gpt-4o'];
+
+// Groq — OpenAI-compatible cloud inference; keys start with `gsk_`.
+const GROQ_API_KEY = (process.env.EXPO_PUBLIC_GROQ_API_KEY || '').trim();
+const GROQ_MODEL = (process.env.EXPO_PUBLIC_GROQ_MODEL || 'llama-3.3-70b-versatile').trim();
+const GROQ_BASE_URL = 'https://api.groq.com/openai/v1';
 
 // Gemini
 const GEMINI_MODEL = (process.env.EXPO_PUBLIC_GEMINI_MODEL || 'gemini-3.8-flash').trim();
@@ -723,6 +730,15 @@ async function callOpenRouter(parts: GeminiPart[]): Promise<AiResponse | null> {
   );
 }
 
+/* ──────────────────────── Groq ───────────────────────────────────────── */
+
+async function callGroq(parts: GeminiPart[]): Promise<AiResponse | null> {
+  return callOpenAICompatible(
+    { label: 'Groq', baseUrl: GROQ_BASE_URL, apiKey: GROQ_API_KEY, models: [GROQ_MODEL] },
+    parts,
+  );
+}
+
 /* ──────────────────────── OpenAI / DeepSeek / FreeLLM / custom ───────── */
 
 async function callOpenAI(parts: GeminiPart[]): Promise<AiResponse | null> {
@@ -846,6 +862,11 @@ async function callAIProvider(parts: GeminiPart[]): Promise<ProviderCallResult |
     return null;
   }
 
+  if (provider === 'groq') {
+    const response = await callGroq(parts);
+    return response ? { response, source: `Groq · ${GROQ_MODEL}` } : null;
+  }
+
   if (provider === 'gemini') {
     const response = await callGemini(parts);
     return response ? { response, source: `Gemini · ${GEMINI_MODEL}` } : null;
@@ -879,6 +900,8 @@ async function callAIProvider(parts: GeminiPart[]): Promise<ProviderCallResult |
 /** Small helper for the diagnostics screen. */
 export function getAiProviderInfo(): { provider: AiProviderId; model: string; configured: boolean } {
   switch (AI_PROVIDER) {
+    case 'groq':
+      return { provider: AI_PROVIDER, model: GROQ_MODEL, configured: Boolean(GROQ_API_KEY) };
     case 'gemini':
       return { provider: AI_PROVIDER, model: GEMINI_MODEL, configured: Boolean(process.env.EXPO_PUBLIC_GEMINI_API_KEY) };
     case 'openai':

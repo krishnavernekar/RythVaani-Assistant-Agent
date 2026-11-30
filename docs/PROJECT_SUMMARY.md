@@ -55,7 +55,7 @@ RythuVaani/
 | Navigation | React Navigation (native stack + bottom tabs), not Expo Router |
 | State | Zustand 5 with AsyncStorage persistence |
 | Voice | Sarvam AI Saaras v4 STT + Bulbul v3 TTS, with `expo-speech` fallback |
-| AI | OpenRouter, Gemini, FreeLLMAPI, custom OpenAI-compatible endpoint, OpenAI/Claude/DeepSeek, or offline ANGRAU KB |
+| AI | OpenRouter, Groq, Gemini, FreeLLMAPI, custom OpenAI-compatible endpoint, OpenAI/Claude/DeepSeek, or offline ANGRAU KB |
 | Database | Supabase PostgreSQL via PostgREST `fetch` (no new npm packages) |
 | Auth | MSG91 v5 OTP: widget SDK via WebView or classic template/auth-key mode |
 | Weather | Open-Meteo Agromet data (no key required) |
@@ -223,7 +223,7 @@ EXPO_PUBLIC_SUPABASE_URL=<your-supabase-url>
 EXPO_PUBLIC_SUPABASE_ANON_KEY=<your-supabase-anon-key>
 ```
 
-Supported AI providers: `openrouter`, `gemini`, `freellm`, `custom`, `openai`, `claude`, `deepseek`, `offline`.
+Supported AI providers: `openrouter`, `groq`, `gemini`, `freellm`, `custom`, `openai`, `claude`, `deepseek`, `offline`.
 
 ---
 

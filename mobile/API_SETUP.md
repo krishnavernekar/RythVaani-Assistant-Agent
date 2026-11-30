@@ -57,11 +57,27 @@ spraying safe when `wind_speed_10m < 18 km/h`.
 | `EXPO_PUBLIC_AI_PROVIDER` | Needs | Notes |
 |---|---|---|
 | `openrouter` | `EXPO_PUBLIC_OPENROUTER_API_KEY` | One key, many models. Default. |
+| `groq` | `EXPO_PUBLIC_GROQ_API_KEY` (starts `gsk_`) | Fast cloud LLM; OpenAI-compatible endpoint. |
 | `gemini` | `EXPO_PUBLIC_GEMINI_API_KEY` (starts `AIza`) | Also handles inline audio/vision. |
 | `freellm` | `EXPO_PUBLIC_FREELLM_BASE_URL` + key | Self-hosted router (see below). |
 | `custom` | `EXPO_PUBLIC_AI_BASE_URL` + key | Any OpenAI-compatible endpoint. |
 | `openai` / `claude` / `deepseek` | matching key | Optional. |
 | `offline` | nothing | ANGRAU KB only. |
+
+## Groq (direct cloud LLM)
+
+Create a key at https://console.groq.com/keys, then switch the app to Groq in
+`mobile/.env`:
+
+```
+EXPO_PUBLIC_AI_PROVIDER=groq
+EXPO_PUBLIC_GROQ_API_KEY=gsk_...
+EXPO_PUBLIC_GROQ_MODEL=llama-3.3-70b-versatile
+```
+
+The model variable is optional; leave it out to use the default above. Other
+provider keys stay in `.env` untouched, so switching back only requires changing
+`EXPO_PUBLIC_AI_PROVIDER`. Restart with `npx expo start -c` after editing `.env`.
 
 ## FreeLLMAPI (self-hosted router)
 
@@ -111,6 +127,8 @@ shows the provider, model, HTTP error, and fix steps.
 |---|---|
 | OpenRouter keys | https://openrouter.ai/keys |
 | OpenRouter credits | https://openrouter.ai/credits |
+| Groq keys | https://console.groq.com/keys |
+| Groq models | https://console.groq.com/docs/models |
 | Google Gemini | https://aistudio.google.com/apikey |
 | Sarvam | https://indus.sarvam.ai/key-management |
 | Data.gov.in API key | https://data.gov.in |
