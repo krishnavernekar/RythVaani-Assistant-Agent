@@ -47,7 +47,12 @@ const get = (k) => (process.env[k] || env[k] || '').trim();
 const PROVIDER = (get('EXPO_PUBLIC_AI_PROVIDER') || 'openrouter').toLowerCase();
 const OPENROUTER_KEY = get('EXPO_PUBLIC_OPENROUTER_API_KEY');
 const OPENROUTER_MODEL = get('EXPO_PUBLIC_OPENROUTER_MODEL') || 'openrouter/auto';
-const GROQ_KEY = get('EXPO_PUBLIC_GROQ_API_KEY');
+const GROQ_KEYS = [
+  get('EXPO_PUBLIC_GROQ_API_KEY'),
+  ...get('EXPO_PUBLIC_GROQ_API_KEYS').split(/[\s,]+/),
+]
+  .map((key) => key.trim())
+  .filter((key, index, keys) => key.length > 0 && keys.indexOf(key) === index);
 const GROQ_MODEL = get('EXPO_PUBLIC_GROQ_MODEL') || 'openai/gpt-oss-120b';
 const GEMINI_KEY = get('EXPO_PUBLIC_GEMINI_API_KEY');
 const GEMINI_MODEL = get('EXPO_PUBLIC_GEMINI_MODEL') || 'gemini-3.8-flash';
@@ -127,50 +132,66 @@ async function testOpenRouter() {
 }
 
 async function testGroq() {
-  if (!GROQ_KEY) {
-    add('Groq', 'SKIPPED', 'EXPO_PUBLIC_GROQ_API_KEY is not set');
+  if (GROQ_KEYS.length === 0) {
+    add('Groq', 'SKIPPED', 'EXPO_PUBLIC_GROQ_API_KEY / EXPO_PUBLIC_GROQ_API_KEYS is not set');
     return;
   }
-  console.log(`\n📍 Groq key: ${mask(GROQ_KEY)}`);
+  console.log(`\n📍 Groq keys: ${GROQ_KEYS.length}`);
   console.log(`   Model: ${GROQ_MODEL}`);
 
-  try {
-    const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${GROQ_KEY}`,
-      },
-      body: JSON.stringify({
-        model: GROQ_MODEL,
-        messages: [{ role: 'user', content: 'Reply with the single word OK.' }],
-        max_tokens: 8,
-      }),
-    });
+  let lastFailure = 'no key responded';
+  for (const [index, key] of GROQ_KEYS.entries()) {
+    console.log(`   Key ${index + 1}: ${mask(key)}`);
+    try {
+      const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${key}`,
+        },
+        body: JSON.stringify({
+          model: GROQ_MODEL,
+          messages: [{ role: 'user', content: 'Reply with the single word OK.' }],
+          max_tokens: 8,
+        }),
+      });
 
-    const body = await res.text();
-    if (res.ok) {
-      let used = GROQ_MODEL;
-      try {
-        used = JSON.parse(body)?.model || used;
-      } catch {}
-      return add('Groq', 'OK', `CONNECTED (answered with ${used})`);
+      const body = await res.text();
+      if (res.ok) {
+        let used = GROQ_MODEL;
+        try {
+          used = JSON.parse(body)?.model || used;
+        } catch {}
+        return add(
+          'Groq',
+          'OK',
+          `CONNECTED with key ${index + 1}/${GROQ_KEYS.length} (answered with ${used})`,
+        );
+      }
+
+      if (res.status === 401 || res.status === 403) {
+        lastFailure = `key ${index + 1}: auth failed (HTTP ${res.status})`;
+      } else if (res.status === 429) {
+        lastFailure = `key ${index + 1}: rate/quota limited (HTTP 429)`;
+      } else if (res.status === 402) {
+        lastFailure = `key ${index + 1}: credits unavailable (HTTP 402)`;
+      } else if (res.status === 404) {
+        lastFailure =
+          `key ${index + 1}: model "${GROQ_MODEL}" is unavailable. ` +
+          'Set EXPO_PUBLIC_GROQ_MODEL to a model listed at https://console.groq.com/docs/models';
+      } else {
+        lastFailure = `key ${index + 1}: HTTP ${res.status}: ${body.slice(0, 160)}`;
+      }
+    } catch (e) {
+      lastFailure = `key ${index + 1}: network error: ${e?.message || String(e)}`;
     }
 
-    if (res.status === 401 || res.status === 403) {
-      return add('Groq', 'FAIL', `auth failed (HTTP ${res.status}) — key is invalid or revoked`);
+    if (index < GROQ_KEYS.length - 1) {
+      console.log('   ↳ retrying with next Groq key');
     }
-    if (res.status === 404) {
-      return add(
-        'Groq',
-        'FAIL',
-        `model "${GROQ_MODEL}" is unavailable. Set EXPO_PUBLIC_GROQ_MODEL to a model listed at https://console.groq.com/docs/models`,
-      );
-    }
-    add('Groq', 'FAIL', `HTTP ${res.status}: ${body.slice(0, 180)}`);
-  } catch (e) {
-    add('Groq', 'FAIL', `network error: ${e?.message || String(e)}`);
   }
+
+  add('Groq', 'FAIL', `all ${GROQ_KEYS.length} key(s) failed — ${lastFailure}`);
 }
 
 async function testGemini() {

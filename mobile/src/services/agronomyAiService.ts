@@ -76,6 +76,13 @@ const OPENROUTER_FALLBACK_MODELS = ['openai/gpt-4o-mini', 'openai/gpt-4o'];
 
 // Groq — OpenAI-compatible cloud inference; keys start with `gsk_`.
 const GROQ_API_KEY = (process.env.EXPO_PUBLIC_GROQ_API_KEY || '').trim();
+/** Ordered pool: the single key first, then comma/space-separated extra keys. */
+const GROQ_API_KEYS = [
+  GROQ_API_KEY,
+  ...(process.env.EXPO_PUBLIC_GROQ_API_KEYS || '').split(/[\s,]+/),
+]
+  .map((key) => key.trim())
+  .filter((key, index, keys) => key.length > 0 && keys.indexOf(key) === index);
 const GROQ_MODEL = (process.env.EXPO_PUBLIC_GROQ_MODEL || 'openai/gpt-oss-120b').trim();
 const GROQ_BASE_URL = 'https://api.groq.com/openai/v1';
 /** Available fallback when the configured model is retired or not enabled for the key. */
@@ -507,6 +514,8 @@ interface OpenAICompatibleConfig {
   responseFormatJson?: boolean;
   /** Reasoning models spend max_tokens on thinking — give them room to finish. */
   maxTokens?: number;
+  /** Override the default retry count (used when rotating across API keys). */
+  maxAttempts?: number;
 }
 
 /** Convert Gemini-style parts to OpenAI chat content (images become data URLs). */
@@ -582,7 +591,7 @@ async function callOpenAICompatible(
   }
 
   const models = config.models.filter(Boolean).filter((m, i, a) => a.indexOf(m) === i);
-  const maxAttempts = config.responseFormatJson ? 4 : 3;
+  const maxAttempts = config.maxAttempts ?? (config.responseFormatJson ? 4 : 3);
   const retryableStatuses = new Set([429, 500, 502, 503, 504]);
   const messages = toChatMessages(parts);
 
@@ -735,16 +744,40 @@ async function callOpenRouter(parts: GeminiPart[]): Promise<AiResponse | null> {
 /* ──────────────────────── Groq ───────────────────────────────────────── */
 
 async function callGroq(parts: GeminiPart[]): Promise<AiResponse | null> {
-  return callOpenAICompatible(
-    {
-      label: 'Groq',
-      baseUrl: GROQ_BASE_URL,
-      apiKey: GROQ_API_KEY,
-      models: [GROQ_MODEL, ...GROQ_FALLBACK_MODELS],
-      maxTokens: 4000,
-    },
-    parts,
+  if (GROQ_API_KEYS.length === 0) {
+    lastProviderError = 'Groq is not configured in .env';
+    return null;
+  }
+
+  const models = [GROQ_MODEL, ...GROQ_FALLBACK_MODELS].filter(
+    (model, index, all) => model.length > 0 && all.indexOf(model) === index,
   );
+
+  // Try every configured key for the selected model before moving to a
+  // fallback model. A provider error on one key must not skip the other keys.
+  for (const model of models) {
+    for (const [index, apiKey] of GROQ_API_KEYS.entries()) {
+      const response = await callOpenAICompatible(
+        {
+          label: 'Groq',
+          baseUrl: GROQ_BASE_URL,
+          apiKey,
+          models: [model],
+          maxTokens: 4000,
+          maxAttempts: GROQ_API_KEYS.length > 1 ? 1 : undefined,
+        },
+        parts,
+      );
+      if (response) {
+        if (index > 0) {
+          console.log(`[Groq] API key ${index + 1}/${GROQ_API_KEYS.length} succeeded`);
+        }
+        return response;
+      }
+    }
+  }
+
+  return null;
 }
 
 /* ──────────────────────── OpenAI / DeepSeek / FreeLLM / custom ───────── */
@@ -909,7 +942,7 @@ async function callAIProvider(parts: GeminiPart[]): Promise<ProviderCallResult |
 export function getAiProviderInfo(): { provider: AiProviderId; model: string; configured: boolean } {
   switch (AI_PROVIDER) {
     case 'groq':
-      return { provider: AI_PROVIDER, model: GROQ_MODEL, configured: Boolean(GROQ_API_KEY) };
+      return { provider: AI_PROVIDER, model: GROQ_MODEL, configured: GROQ_API_KEYS.length > 0 };
     case 'gemini':
       return { provider: AI_PROVIDER, model: GEMINI_MODEL, configured: Boolean(process.env.EXPO_PUBLIC_GEMINI_API_KEY) };
     case 'openai':

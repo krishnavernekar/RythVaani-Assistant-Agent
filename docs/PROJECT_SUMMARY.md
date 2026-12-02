@@ -225,6 +225,8 @@ EXPO_PUBLIC_SUPABASE_ANON_KEY=<your-supabase-anon-key>
 
 Supported AI providers: `openrouter`, `groq`, `gemini`, `freellm`, `custom`, `openai`, `claude`, `deepseek`, `offline`.
 
+Groq supports ordered key failover: set one key in `EXPO_PUBLIC_GROQ_API_KEY` and additional comma-separated keys in `EXPO_PUBLIC_GROQ_API_KEYS`. Provider errors rotate to the next key before falling back to the offline KB.
+
 ---
 
 ## 6. Key Files (Current)

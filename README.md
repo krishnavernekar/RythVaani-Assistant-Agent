@@ -108,7 +108,7 @@ EXPO_PUBLIC_DATA_GOV_API_KEY=YOUR_DATA_GOV_API_KEY
 | `EXPO_PUBLIC_AI_PROVIDER` | Required variables |
 |---|---|
 | `openrouter` | `EXPO_PUBLIC_OPENROUTER_API_KEY`, optional `EXPO_PUBLIC_OPENROUTER_MODEL` |
-| `groq` | `EXPO_PUBLIC_GROQ_API_KEY`, optional `EXPO_PUBLIC_GROQ_MODEL` (default `openai/gpt-oss-120b`) |
+| `groq` | `EXPO_PUBLIC_GROQ_API_KEY` or comma-separated `EXPO_PUBLIC_GROQ_API_KEYS`, optional `EXPO_PUBLIC_GROQ_MODEL` (default `openai/gpt-oss-120b`) |
 | `gemini` | `EXPO_PUBLIC_GEMINI_API_KEY`, optional `EXPO_PUBLIC_GEMINI_MODEL` |
 | `freellm` | `EXPO_PUBLIC_FREELLM_BASE_URL`, `EXPO_PUBLIC_FREELLM_API_KEY`, optional `EXPO_PUBLIC_FREELLM_MODEL` |
 | `custom` | `EXPO_PUBLIC_AI_BASE_URL`, `EXPO_PUBLIC_AI_API_KEY`, `EXPO_PUBLIC_AI_MODEL` |

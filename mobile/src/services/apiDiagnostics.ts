@@ -28,6 +28,12 @@ const OPENROUTER_KEY = (process.env.EXPO_PUBLIC_OPENROUTER_API_KEY || '').trim()
 const OPENROUTER_MODEL = (process.env.EXPO_PUBLIC_OPENROUTER_MODEL || 'openrouter/auto').trim();
 
 const GROQ_KEY = (process.env.EXPO_PUBLIC_GROQ_API_KEY || '').trim();
+const GROQ_KEYS = [
+  GROQ_KEY,
+  ...(process.env.EXPO_PUBLIC_GROQ_API_KEYS || '').split(/[\s,]+/),
+]
+  .map((key) => key.trim())
+  .filter((key, index, keys) => key.length > 0 && keys.indexOf(key) === index);
 const GROQ_MODEL = (process.env.EXPO_PUBLIC_GROQ_MODEL || 'openai/gpt-oss-120b').trim();
 
 const GEMINI_KEY = (process.env.EXPO_PUBLIC_GEMINI_API_KEY || '').trim();
@@ -102,21 +108,31 @@ export async function testAiConnection(): Promise<{ connected: boolean; error?: 
     }
 
     if (PROVIDER === 'groq') {
-      if (!GROQ_KEY) return { connected: false, error: 'No Groq API key configured' };
-      const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${GROQ_KEY}`,
-        },
-        body: JSON.stringify({
-          model: GROQ_MODEL,
-          messages: [{ role: 'user', content: 'Reply with the single word OK.' }],
-          max_tokens: 8,
-        }),
-      });
-      if (res.ok) return { connected: true };
-      return { connected: false, error: describeHttpError(res.status, await readError(res)) };
+      if (GROQ_KEYS.length === 0) {
+        return { connected: false, error: 'No Groq API key configured' };
+      }
+      let lastError = 'Groq key did not respond';
+      for (const key of GROQ_KEYS) {
+        try {
+          const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              Authorization: `Bearer ${key}`,
+            },
+            body: JSON.stringify({
+              model: GROQ_MODEL,
+              messages: [{ role: 'user', content: 'Reply with the single word OK.' }],
+              max_tokens: 8,
+            }),
+          });
+          if (res.ok) return { connected: true };
+          lastError = describeHttpError(res.status, await readError(res));
+        } catch (e: any) {
+          lastError = `Network error: ${e?.message || String(e)}`;
+        }
+      }
+      return { connected: false, error: lastError };
     }
 
     if (PROVIDER === 'freellm' || PROVIDER === 'custom') {
@@ -351,7 +367,7 @@ export async function diagnoseApiConnections(): Promise<ApiStatus> {
       : PROVIDER === 'gemini'
         ? GEMINI_KEY
         : PROVIDER === 'groq'
-          ? GROQ_KEY
+          ? GROQ_KEYS.join(',')
           : 'configured',
   );
   const sarvamConfig = checkKeyConfig(SARVAM_KEY);
@@ -372,7 +388,7 @@ export async function diagnoseApiConnections(): Promise<ApiStatus> {
       : PROVIDER === 'openrouter'
         ? /^sk-or-[A-Za-z0-9_-]{10,}$/.test(OPENROUTER_KEY)
         : PROVIDER === 'groq'
-          ? /^gsk_[A-Za-z0-9_-]{10,}$/.test(GROQ_KEY)
+          ? GROQ_KEYS.some((key) => /^gsk_[A-Za-z0-9_-]{10,}$/.test(key))
           : aiConfig.configured;
 
   return {
